@@ -107,6 +107,12 @@ static uint64_t g_wheel_down_until_ns = 0;
 static float g_smooth_rx = 0.0f;
 static float g_smooth_ry = 0.0f;
 
+// Mouse speed per 8ms tick, held between events (see hold_mouse_speed)
+static float g_held_dx = 0.0f;
+static float g_held_dy = 0.0f;
+static uint64_t g_hold_until_ns = 0;
+static uint64_t g_last_motion_tick_ns = 0;
+
 // Weapon Wheel Assist virtual cursor (normalized, clamped to unit circle)
 static float g_wheel_x = 0.0f;
 static float g_wheel_y = 0.0f;
@@ -377,6 +383,17 @@ static void update_hud_and_cursor_on_main_thread(void) {
     });
 }
 
+static void reset_mouse_motion_locked(void) {
+    g_accum_dx = 0.0f;
+    g_accum_dy = 0.0f;
+    g_smooth_rx = 0.0f;
+    g_smooth_ry = 0.0f;
+    g_held_dx = 0.0f;
+    g_held_dy = 0.0f;
+    g_hold_until_ns = 0;
+    g_last_motion_tick_ns = 0;
+}
+
 static void clear_all_inputs_locked(void) {
     memset(g_key_down, 0, sizeof(g_key_down));
     memset(g_key_min_hold_until_ns, 0, sizeof(g_key_min_hold_until_ns));
@@ -386,10 +403,7 @@ static void clear_all_inputs_locked(void) {
     g_mouse_middle_down = false;
     g_mouse_btn4_down = false;
     g_mouse_btn5_down = false;
-    g_accum_dx = 0.0f;
-    g_accum_dy = 0.0f;
-    g_smooth_rx = 0.0f;
-    g_smooth_ry = 0.0f;
+    reset_mouse_motion_locked();
 }
 
 static void set_capture_active(bool active) {
@@ -402,10 +416,7 @@ static void set_capture_active(bool active) {
         g_mouse_middle_down = false;
         g_mouse_btn4_down = false;
         g_mouse_btn5_down = false;
-        g_accum_dx = 0.0f;
-        g_accum_dy = 0.0f;
-        g_smooth_rx = 0.0f;
-        g_smooth_ry = 0.0f;
+        reset_mouse_motion_locked();
     }
     pthread_mutex_unlock(&g_input_mutex);
     update_hud_and_cursor_on_main_thread();
@@ -534,6 +545,29 @@ static void release_virtual_controller_locked(void) {
     g_shm->norm_stick_ly = 0.0f;
     g_shm->norm_stick_rx = 0.0f;
     g_shm->norm_stick_ry = 0.0f;
+}
+
+// Trackpads and slow mice report less often than our 125Hz tick, so some ticks see no movement
+// even though the hand is still moving, and the camera stutters. Spread each movement over the
+// ticks since the previous one and hold that speed until the next event is overdue.
+static void hold_mouse_speed(float *dx, float *dy, uint64_t t_now, uint64_t max_hold_ns) {
+    const uint64_t tick_ns = 8000000ULL;
+    if (*dx != 0.0f || *dy != 0.0f) {
+        uint64_t gap = t_now - g_last_motion_tick_ns;
+        if (g_last_motion_tick_ns == 0 || gap > max_hold_ns) gap = tick_ns; // First movement
+        uint64_t ticks = (gap + tick_ns / 2) / tick_ns;
+        if (ticks < 1) ticks = 1;
+        *dx /= (float)ticks;
+        *dy /= (float)ticks;
+        g_held_dx = *dx;
+        g_held_dy = *dy;
+        uint64_t hold = ticks * tick_ns + tick_ns / 2;
+        g_hold_until_ns = t_now + (hold < max_hold_ns ? hold : max_hold_ns);
+        g_last_motion_tick_ns = t_now;
+    } else if (t_now < g_hold_until_ns) {
+        *dx = g_held_dx;
+        *dy = g_held_dy;
+    }
 }
 
 static void tick_ucr_engine(void) {
@@ -706,13 +740,14 @@ static void tick_ucr_engine(void) {
     if (wheel_mode != g_wheel_mode_prev) {
         g_wheel_x = 0.0f;
         g_wheel_y = 0.0f;
-        g_smooth_rx = 0.0f;
-        g_smooth_ry = 0.0f;
+        reset_mouse_motion_locked();
         g_wheel_mode_prev = wheel_mode;
     }
 
     float decay_ns = (g_shm->decay_ms > 4.0f ? g_shm->decay_ms : 22.0f) * 1e6f;
     double elapsed_since_move = (double)(t_now - g_last_mouse_move_ns);
+
+    if (mouse_capture && !wheel_mode) hold_mouse_speed(&dx, &dy, t_now, (uint64_t)decay_ns);
 
     float target_rx = 0.0f;
     float target_ry = 0.0f;
@@ -998,7 +1033,8 @@ static NSEvent* handle_cocoa_event(NSEvent *event) {
             return nil;
         }
         case NSEventTypeScrollWheel: {
-            CGFloat dy = [event scrollingDeltaY];
+            // Skip the trackpad's inertia, which would keep pressing buttons after the fingers lift
+            CGFloat dy = ([event momentumPhase] == NSEventPhaseNone) ? [event scrollingDeltaY] : 0.0;
             uint64_t pulse_until = now_ns() + 90000000ULL; // 90ms button tap pulse
             if (dy > 0.1) {
                 g_wheel_up_until_ns = pulse_until;
@@ -1104,10 +1140,7 @@ static void* ucr_bootstrap_thread(void *arg) {
                     g_mouse_middle_down = false;
                     g_mouse_btn4_down = false;
                     g_mouse_btn5_down = false;
-                    g_accum_dx = 0.0f;
-                    g_accum_dy = 0.0f;
-                    g_smooth_rx = 0.0f;
-                    g_smooth_ry = 0.0f;
+                    reset_mouse_motion_locked();
                     pthread_mutex_unlock(&g_input_mutex);
                 }
                 update_hud_and_cursor_on_main_thread();

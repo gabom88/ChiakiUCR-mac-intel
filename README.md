@@ -124,7 +124,7 @@ xattr -cr /Applications/Chiaki-UCR.app
 
 > **🎡 Asistente de Rueda de Armas:** mientras mantienes `L1`, el ratón mueve un cursor virtual que deja el stick derecho apuntando al elemento elegido (no regresa al centro al detener el ratón). Se activa/desactiva y se ajusta su sensibilidad desde la app.
 
-*Todos los controles y sensibilidades se pueden ajustar en tiempo real desde el panel de control de la app.*
+*Todos los controles y sensibilidades se pueden ajustar en tiempo real desde el panel de control de la app, y se conservan al cerrarla o reiniciar el Mac.*
 
 ---
 

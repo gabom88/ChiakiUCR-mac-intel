@@ -1,0 +1,69 @@
+name: Mac Intel
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar igual que un usuario
+        run: bash instalar-intel.command
+
+      - name: Comprobar que el plugin se carga en chiaki-ng
+        run: |
+          open -n -a /Applications/chiaki-ng.app \
+            --env "DYLD_INSERT_LIBRARIES=/Applications/Chiaki-UCR.app/Contents/Frameworks/libchiaki_ucr.dylib"
+          state="/tmp/chiaki_ucr_state.shm.$(id -u)"
+          alive() { od -An -t u4 -j 8 -N 4 "$state" 2>/dev/null | tr -d ' '; }
+          for _ in $(seq 60); do
+            a="$(alive)"; sleep 1; b="$(alive)"
+            if [ -n "$b" ] && [ "$a" != "$b" ]; then echo "Plugin activo: $a -> $b"; exit 0; fi
+          done
+          pgrep -fl chiaki || true
+          ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head
+          exit 1
+
+      - name: Capturas
+        if: always()
+        run: |
+          mkdir -p capturas
+          cat > /tmp/win.swift <<'S'
+          import Cocoa
+          let owner = CommandLine.arguments[1]
+          for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
+          where (w["kCGWindowOwnerName"] as? String) == owner && (w["kCGWindowLayer"] as? Int) == 0 {
+              print(w["kCGWindowNumber"]!); break
+          }
+          S
+          swiftc /tmp/win.swift -o /tmp/win
+          shot() { id="$(/tmp/win "$1")"; echo "$1: $id"; [ -n "$id" ] && screencapture -x -l "$id" "capturas/$2.png" || true; }
+          shot chiaki-ng chiaki
+          open -a /Applications/Chiaki-UCR.app; sleep 3
+          shot Chiaki-UCR panel
+          screencapture -x capturas/pantalla.png || true
+          osascript -e 'tell application "System Events" to keystroke "u" using command down' || true
+          sleep 4
+          screencapture -x capturas/acerca.png || true
+          ls -la capturas
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas
+          path: capturas
+
+      - name: Empaquetar
+        run: make release ARCHS=x86_64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chiaki-UCR-macOS-x86_64
+          path: Chiaki-UCR-macOS-x86_64.zip

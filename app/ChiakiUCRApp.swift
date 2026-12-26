@@ -1,6 +1,7 @@
 import Cocoa
 import SwiftUI
 import Carbon
+import Combine
 
 // MARK: - KeyCode Helpers
 
@@ -13,7 +14,7 @@ struct KeyMapEntry: Identifiable, Hashable {
 let kAvailableKeys: [KeyMapEntry] = [
     KeyMapEntry(code: 0xFFFF, name: "Ninguna"),
     KeyMapEntry(code: UInt16(kVK_ANSI_W), name: "W"),
-    KeyMapEntry(code: UInt16(kVK_ANSI_A), name: "A"),
+    // "A" is left out: it is always Move Left, and the plugin ignores it as a button
     KeyMapEntry(code: UInt16(kVK_ANSI_S), name: "S"),
     KeyMapEntry(code: UInt16(kVK_ANSI_D), name: "D"),
     KeyMapEntry(code: UInt16(kVK_Space), name: "Espacio"),
@@ -185,7 +186,7 @@ final class UCRViewModel: ObservableObject {
     @Published var captureActive: Bool = false
     @Published var adsActive: Bool = false
     @Published var vehicleModeActive: Bool = false
-    @Published var activeProfile: String = "Arc Raiders"
+    @Published var activeProfile: String = "Arc Raiders" { didSet { saveSettings() } }
 
     // Live sticks & triggers
     @Published var leftStickX: Double = 0.0
@@ -228,10 +229,81 @@ final class UCRViewModel: ObservableObject {
     @Published var btnR2Key: UInt16 = 0xFFFF { didSet { syncToShm() } }
 
     private var isLoadingFromShm: Bool = false
+    private var settingsReady: Bool = false
+    private var updateCheckerSink: AnyCancellable?
+    private static let chiakiBundleID = "org.streetpea.chiaking"
+
+    // Settings kept in UserDefaults: the shared file lives in /tmp, which macOS empties on restart
+    private static let savedDoubles: [(String, ReferenceWritableKeyPath<UCRViewModel, Double>)] = [
+        ("sensX", \.sensX),
+        ("sensY", \.sensY),
+        ("adsMultiplier", \.adsMultiplier),
+        ("deadzone", \.deadzone),
+        ("antiDeadzone", \.antiDeadzone),
+        ("exponent", \.exponent),
+        ("smoothing", \.smoothing),
+        ("decayMs", \.decayMs),
+        ("walkScalePct", \.walkScalePct),
+        ("wheelSens", \.wheelSens)
+    ]
+    private static let savedBools: [(String, ReferenceWritableKeyPath<UCRViewModel, Bool>)] = [
+        ("invertY", \.invertY),
+        ("gtaWSAsTriggers", \.gtaWSAsTriggers),
+        ("wheelAssist", \.wheelAssist)
+    ]
+    private static let savedKeys: [(String, ReferenceWritableKeyPath<UCRViewModel, UInt16>)] = [
+        ("btnCrossKey", \.btnCrossKey),
+        ("btnCircleKey", \.btnCircleKey),
+        ("btnSquareKey", \.btnSquareKey),
+        ("btnSquareAltKey", \.btnSquareAltKey),
+        ("btnTriangleKey", \.btnTriangleKey),
+        ("btnL1Key", \.btnL1Key),
+        ("btnR1Key", \.btnR1Key),
+        ("btnL3Key", \.btnL3Key),
+        ("btnR3Key", \.btnR3Key),
+        ("btnTouchpadKey", \.btnTouchpadKey),
+        ("btnOptionsKey", \.btnOptionsKey),
+        ("btnPSKey", \.btnPSKey),
+        ("btnL2Key", \.btnL2Key),
+        ("btnR2Key", \.btnR2Key)
+    ]
+
+    private func saveSettings() {
+        guard settingsReady else { return }
+        var values: [String: Any] = ["activeProfile": activeProfile]
+        for (name, path) in Self.savedDoubles { values[name] = self[keyPath: path] }
+        for (name, path) in Self.savedBools { values[name] = self[keyPath: path] }
+        for (name, path) in Self.savedKeys { values[name] = Int(self[keyPath: path]) }
+        UserDefaults.standard.set(values, forKey: "settings")
+    }
+
+    private func loadSettings() -> Bool {
+        guard let values = UserDefaults.standard.dictionary(forKey: "settings") else { return false }
+        isLoadingFromShm = true
+        defer { isLoadingFromShm = false }
+        for (name, path) in Self.savedDoubles {
+            if let v = values[name] as? Double { self[keyPath: path] = v }
+        }
+        for (name, path) in Self.savedBools {
+            if let v = values[name] as? Bool { self[keyPath: path] = v }
+        }
+        for (name, path) in Self.savedKeys {
+            if let v = values[name] as? Int, let key = UInt16(exactly: v) { self[keyPath: path] = key }
+        }
+        if let profile = values["activeProfile"] as? String { activeProfile = profile }
+        return true
+    }
 
     init() {
+        // Views observe this object, so pass on the update checker's changes
+        updateCheckerSink = updateChecker.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
         openSharedMemory()
-        loadFromShm()
+        if !loadSettings() {
+            loadFromShm()
+        }
+        settingsReady = true
         syncToShm()
         timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
             self?.pollTelemetry()
@@ -296,7 +368,9 @@ final class UCRViewModel: ObservableObject {
     }
 
     func syncToShm() {
-        guard !isLoadingFromShm, let s = shmPtr else { return }
+        guard !isLoadingFromShm else { return }
+        saveSettings()
+        guard let s = shmPtr else { return }
         s.pointee.sens_x = Float(sensX)
         s.pointee.sens_y = Float(sensY)
         s.pointee.ads_multiplier = Float(adsMultiplier)
@@ -366,37 +440,42 @@ final class UCRViewModel: ObservableObject {
         s.pointee.config_seq &+= 1
     }
 
+    // Assigning a @Published value redraws the window even if it did not change
+    private func publish<T: Equatable>(_ key: ReferenceWritableKeyPath<UCRViewModel, T>, _ value: T) {
+        if self[keyPath: key] != value { self[keyPath: key] = value }
+    }
+
     private func pollTelemetry() {
         guard let s = shmPtr else { return }
         let counter = s.pointee.plugin_alive_counter
         if counter != lastAliveCounter {
             lastAliveCounter = counter
             staleTicks = 0
-            isChiakiConnected = true
+            publish(\.isChiakiConnected, true)
         } else {
             staleTicks += 1
             if staleTicks > 15 {
-                isChiakiConnected = false
+                publish(\.isChiakiConnected, false)
             }
         }
 
-        chiakiPid = s.pointee.chiaki_pid
-        captureActive = (s.pointee.capture_active != 0)
-        adsActive = (s.pointee.ads_active != 0)
-        vehicleModeActive = (s.pointee.vehicle_mod_active != 0)
+        publish(\.chiakiPid, s.pointee.chiaki_pid)
+        publish(\.captureActive, (s.pointee.capture_active != 0))
+        publish(\.adsActive, (s.pointee.ads_active != 0))
+        publish(\.vehicleModeActive, (s.pointee.vehicle_mod_active != 0))
 
-        leftStickX = Double(s.pointee.norm_stick_lx)
-        leftStickY = Double(s.pointee.norm_stick_ly)
-        rightStickX = Double(s.pointee.norm_stick_rx)
-        rightStickY = Double(s.pointee.norm_stick_ry)
+        publish(\.leftStickX, Double(s.pointee.norm_stick_lx))
+        publish(\.leftStickY, Double(s.pointee.norm_stick_ly))
+        publish(\.rightStickX, Double(s.pointee.norm_stick_rx))
+        publish(\.rightStickY, Double(s.pointee.norm_stick_ry))
 
         withUnsafePointer(to: &s.pointee.axes) { ptr in
             let axesBuf = UnsafeBufferPointer(
                 start: UnsafeRawPointer(ptr).assumingMemoryBound(to: Int16.self),
                 count: Int(UCR_AXIS_COUNT.rawValue)
             )
-            l2Value = Double(axesBuf[Int(UCR_AXIS_TRIGGERLEFT.rawValue)]) / 32767.0
-            r2Value = Double(axesBuf[Int(UCR_AXIS_TRIGGERRIGHT.rawValue)]) / 32767.0
+            publish(\.l2Value, Double(axesBuf[Int(UCR_AXIS_TRIGGERLEFT.rawValue)]) / 32767.0)
+            publish(\.r2Value, Double(axesBuf[Int(UCR_AXIS_TRIGGERRIGHT.rawValue)]) / 32767.0)
         }
 
         withUnsafePointer(to: &s.pointee.buttons) { ptr in
@@ -404,9 +483,7 @@ final class UCRViewModel: ObservableObject {
                 start: UnsafeRawPointer(ptr).assumingMemoryBound(to: UInt8.self),
                 count: Int(UCR_BTN_COUNT.rawValue)
             )
-            for i in 0..<Int(UCR_BTN_COUNT.rawValue) {
-                activeButtons[i] = (btnBuf[i] != 0)
-            }
+            publish(\.activeButtons, btnBuf.map { $0 != 0 })
         }
     }
 
@@ -423,7 +500,7 @@ final class UCRViewModel: ObservableObject {
             bringAppToFront(app)
             return
         }
-        let apps = NSRunningApplication.runningApplications(withBundleIdentifier: "org.streetpea.chiaking")
+        let apps = NSRunningApplication.runningApplications(withBundleIdentifier: Self.chiakiBundleID)
         if let app = apps.first {
             bringAppToFront(app)
             return
@@ -536,27 +613,51 @@ final class UCRViewModel: ObservableObject {
         }
     }
 
-    func launchChiakiWithUCR() {
-        // Find dylib relative to app bundle, Frameworks, or adjacent plugin folder
-        let bundleDylib = Bundle.main.bundleURL.appendingPathComponent("Contents/Frameworks/libchiaki_ucr.dylib").path
-        let siblingDylib = Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("plugin/libchiaki_ucr.dylib").path
-        let fallbackDylib = "/Users/chrystian/Documents/REA/ChiakiUCR/plugin/libchiaki_ucr.dylib"
+    private func showAlert(_ title: String, _ text: String) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = title
+        alert.informativeText = text
+        alert.runModal()
+    }
 
-        let dylibPath: String
-        if FileManager.default.fileExists(atPath: bundleDylib) {
-            dylibPath = bundleDylib
-        } else if FileManager.default.fileExists(atPath: siblingDylib) {
-            dylibPath = siblingDylib
-        } else {
-            dylibPath = fallbackDylib
+    private func findChiaki() -> URL? {
+        let standard = URL(fileURLWithPath: "/Applications/chiaki-ng.app")
+        if FileManager.default.fileExists(atPath: standard.path) { return standard }
+        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.chiakiBundleID)
+    }
+
+    func launchChiakiWithUCR() {
+        // Find dylib inside the app bundle or in the adjacent plugin folder
+        let candidates = [
+            Bundle.main.bundleURL.appendingPathComponent("Contents/Frameworks/libchiaki_ucr.dylib").path,
+            Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("plugin/libchiaki_ucr.dylib").path
+        ]
+        guard let dylibPath = candidates.first(where: { FileManager.default.fileExists(atPath: $0) }) else {
+            showAlert("Falta el plugin de Chiaki-UCR", "La instalación está incompleta. Vuelve a instalar Chiaki-UCR.")
+            return
         }
+        guard let chiakiURL = findChiaki() else {
+            showAlert("chiaki-ng no está instalado", "Instala chiaki-ng en la carpeta Aplicaciones y vuelve a intentarlo.")
+            return
+        }
+        #if arch(x86_64)
+        if let archs = Bundle(url: chiakiURL)?.executableArchitectures,
+           !archs.contains(NSNumber(value: NSBundleExecutableArchitectureX86_64)) {
+            showAlert("Este chiaki-ng no funciona en Mac con Intel",
+                      "Es una versión solo para Apple Silicon. Instala la 1.10.0 para Intel (amd64), la última disponible.")
+            return
+        }
+        #endif
 
         // Terminate any existing chiaki instance (e.g. a sandboxed or non-UCR instance)
         let killTask = Process()
         killTask.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
         killTask.arguments = ["chiaki"]
-        try? killTask.run()
-        killTask.waitUntilExit()
+        killTask.standardError = FileHandle.nullDevice
+        if (try? killTask.run()) != nil {
+            killTask.waitUntilExit()
+        }
 
         // Launch via macOS LaunchServices (open -n -a) so chiaki-ng.app runs under its own
         // bundle identity (org.streetpea.chiaking) with full Local Network access to PS5
@@ -564,11 +665,30 @@ final class UCRViewModel: ObservableObject {
         task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
         task.arguments = [
             "-n",
-            "-a", "/Applications/chiaki-ng.app",
+            "-a", chiakiURL.path,
             "--env", "DYLD_INSERT_LIBRARIES=\(dylibPath)",
             "--env", "SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1"
         ]
-        try? task.run()
+        task.terminationHandler = { [weak self] finished in
+            guard finished.terminationStatus != 0 else { return }
+            DispatchQueue.main.async {
+                self?.showAlert("No se pudo abrir chiaki-ng", "Ábrelo una vez desde Aplicaciones para ver el motivo y vuelve a intentarlo.")
+            }
+        }
+        do {
+            try task.run()
+        } catch {
+            showAlert("No se pudo abrir chiaki-ng", error.localizedDescription)
+            return
+        }
+
+        // chiaki-ng open but no signal from the plugin means macOS did not load it
+        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
+            guard let self = self, !self.isChiakiConnected,
+                  !NSRunningApplication.runningApplications(withBundleIdentifier: Self.chiakiBundleID).isEmpty else { return }
+            self.showAlert("chiaki-ng se abrió sin el plugin",
+                           "El ratón y el teclado no funcionarán como mando. Cierra chiaki-ng y ábrelo otra vez con el botón azul.")
+        }
     }
 
     func openDonation() {
@@ -991,15 +1111,16 @@ struct ContentView: View {
                 Text("Perfiles Rápidos:")
                     .font(.system(size: 12, weight: .semibold))
 
-                Button("🎯 Arc Raiders (Shooter Estándar)") {
+                Button("🎯 Arc Raiders") {
                     vm.applyPresetArcRaiders()
                 }
                 .buttonStyle(.bordered)
 
-                Button("🌴 GTA VI (Shift=Correr, Espacio=Saltar, E=Interactuar, Q=Cubrirse, Tab=Inventario)") {
+                Button("🌴 GTA VI") {
                     vm.applyPresetGTAOnFoot()
                 }
                 .buttonStyle(.bordered)
+                .help("Shift=Correr, Espacio=Saltar, E=Interactuar, Q=Cubrirse, Tab=Inventario")
 
                 Button(vm.vehicleModeActive ? "🚗 Modo Vehículo GTA VI: ACTIVO (F6)" : "🚗 Activar Modo Vehículo (F6)") {
                     vm.toggleVehicleMode()
@@ -1186,18 +1307,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
            let icon = NSImage(contentsOfFile: iconPath) {
             NSApp.applicationIconImage = icon
         }
-        // Apply custom Finder icon to the launcher script
-        if let pngPath = Bundle.main.path(forResource: "AppIcon", ofType: "png"),
-           let iconImg = NSImage(contentsOfFile: pngPath) {
-            let cmdPath = "/Users/chrystian/Documents/REA/ChiakiUCR/start-chiaki-ucr.command"
-            NSWorkspace.shared.setIcon(iconImg, forFile: cmdPath, options: [])
-        }
 
         setupMenuBar()
 
         let contentView = ContentView(vm: vm)
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 840, height: 580),
+            contentRect: NSRect(x: 0, y: 0, width: 1040, height: 740),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false

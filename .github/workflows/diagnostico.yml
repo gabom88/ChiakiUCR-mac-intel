@@ -31,21 +31,45 @@ jobs:
           osascript -e 'tell application "Chiaki-UCR" to activate' -e 'delay 1' -e 'tell application "System Events" to keystroke "u" using command down'
           sleep 4; screencapture -x acerca.png
           osascript -e 'tell application "Chiaki-UCR" to quit'; sleep 1; killall Chiaki-UCR
-          run() { # nombre, plugin, args
-            n=$1; p=$2; shift 2
-            od -An -t u4 -N 16 "$state" > "$n-estado0.txt"
-            if [ -n "$p" ]; then DYLD_INSERT_LIBRARIES="$p" "$BIN" "$@" > "$n.log" 2>&1 & else "$BIN" "$@" > "$n.log" 2>&1 & fi
-            pid=$!; sleep 25
-            od -An -t u4 -N 16 "$state" > "$n-estado1.txt"
-            /tmp/win > "$n-ventanas.txt"; screencapture -x "$n.png"
-            sample $pid 2 -file "$n-sample.txt" >/dev/null 2>&1
-            vmmap $pid 2>/dev/null | grep -iE "ucr|SDL" | head > "$n-vmmap.txt"
-            kill $pid; sleep 2; kill -9 $pid 2>/dev/null
+          # Solo para la prueba: iconservicesagent falla en esta VM y bloquea a chiaki-ng al pedir iconos
+          cat > /tmp/shim.m <<'S'
+          #import <Cocoa/Cocoa.h>
+          #import <objc/runtime.h>
+          __attribute__((constructor)) static void shim(void) {
+              Method m = class_getInstanceMethod([NSWorkspace class], @selector(iconForContentType:));
+              method_setImplementation(m, imp_implementationWithBlock(^NSImage *(id s, id t) {
+                  return [NSImage imageWithSize:NSMakeSize(32,32) flipped:NO drawingHandler:^BOOL(NSRect r){ return YES; }]; }));
           }
-          run sin ""
-          run con "$LIB"
-          run con-opengl "$LIB" --opengl
-          cp -R ~/Library/Logs/DiagnosticReports/chiaki* . 2>/dev/null
+          S
+          clang -dynamiclib -framework Cocoa /tmp/shim.m -o /tmp/shim.dylib && codesign -f -s - /tmp/shim.dylib
+          cat > /tmp/key.swift <<'S'
+          import Cocoa
+          let code = UInt16(CommandLine.arguments[1])!, down = CommandLine.arguments[2] == "1"
+          let e = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)!
+          if CommandLine.arguments.count > 3 { e.flags = .maskAlternate }
+          e.post(tap: .cghidEventTap)
+          usleep(100000)
+          S
+          swiftc /tmp/key.swift -o /tmp/key
+          # vivo | captura,ads,andar,vehiculo | ejes | botones
+          st() { echo "$1: vivo=$(od -An -t u4 -j 8 -N 4 "$state") modos=$(od -An -t u1 -j 16 -N 4 "$state") ejes=$(od -An -t d2 -j 20 -N 12 "$state") botones=$(od -An -v -t u1 -w32 -j 32 -N 21 "$state" 2>/dev/null || od -An -v -t u1 -j 32 -N 21 "$state" | tr -d '\n')" >> estado.txt; }
+          open -n -a /Applications/chiaki-ng.app --stderr /tmp/r/chiaki.log --env "DYLD_INSERT_LIBRARIES=/tmp/shim.dylib:$LIB"
+          sleep 25
+          osascript -e 'tell application "chiaki-ng" to activate'; sleep 2
+          st inicio; sleep 1; st un-segundo-despues
+          screencapture -x chiaki-pantalla.png
+          id=$(/tmp/win | awk '$2=="chiaki-ng" && $3==1{print $1; exit}'); screencapture -x -l "$id" chiaki.png
+          /tmp/key 13 1; st W-pulsada; /tmp/key 13 0; sleep 1; st W-suelta
+          /tmp/key 49 1; st Espacio; /tmp/key 49 0; sleep 1
+          /tmp/key 58 1 o; /tmp/key 11 1 o; /tmp/key 11 0 o; /tmp/key 58 0; sleep 1; st Option+B-vehiculo
+          screencapture -x -l "$id" chiaki-vehiculo.png
+          /tmp/key 58 1 o; /tmp/key 11 1 o; /tmp/key 11 0 o; /tmp/key 58 0; sleep 1; st Option+B-otra-vez
+          /tmp/key 58 1 o; /tmp/key 46 1 o; st Option+M-pulsadas; /tmp/key 46 0 o; /tmp/key 58 0; sleep 1; st Option+M-captura
+          screencapture -x -l "$id" chiaki-captura.png
+          pid=$(pgrep -x chiaki); sample $pid 1 -file sample.txt >/dev/null 2>&1
+          open -a /Applications/Chiaki-UCR.app; sleep 4
+          id=$(/tmp/win | awk '$2=="Chiaki-UCR" && $3==1{print $1; exit}'); screencapture -x -l "$id" panel-conectado.png
+          killall chiaki
           sysctl -n machdep.cpu.brand_string > cpu.txt; sw_vers >> cpu.txt
           ls -la
           git init -q -b claude/resultados . && git add -A

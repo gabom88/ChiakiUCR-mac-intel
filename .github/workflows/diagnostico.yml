@@ -63,6 +63,18 @@ jobs:
           osascript -e 'tell application "chiaki-ng" to activate'; sleep 5
           osascript -e 'tell application "System Events" to name of first process whose frontmost is true' > frente.txt 2>&1
           /tmp/win > ventanas.txt
+          cat > /tmp/clic.swift <<'S'
+          import Cocoa
+          let p = CGPoint(x: Double(CommandLine.arguments[1])!, y: Double(CommandLine.arguments[2])!)
+          for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+              CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap); usleep(200000)
+          }
+          S
+          swiftc /tmp/clic.swift -o /tmp/clic
+          /tmp/clic 901 409; sleep 3   # No permitir (aviso de red local)
+          osascript -e 'tell application "chiaki-ng" to activate'; sleep 3
+          screencapture -x aviso-cerrado.png
+          /tmp/key 8 1; st C-pulsada; /tmp/key 8 0; sleep 3; st C-suelta   # Circulo = "No" en el dialogo de Steam
           st inicio; sleep 1; st un-segundo-despues
           screencapture -x chiaki-pantalla.png
           id=$(/tmp/win | awk '$2=="chiaki-ng" && $3==1{print $1; exit}'); screencapture -x -l "$id" chiaki.png

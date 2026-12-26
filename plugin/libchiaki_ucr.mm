@@ -355,13 +355,18 @@ static void update_hud_and_cursor_on_main_thread(void) {
             NSView *cv = [win contentView];
             if (!g_hud_badge || [g_hud_badge superview] != cv) {
                 [g_hud_badge removeFromSuperview];
-                g_hud_badge = [[NSTextField alloc] initWithFrame:NSMakeRect(16, cv.bounds.size.height - 42, 460, 26)];
+                g_hud_badge = [[NSTextField alloc] initWithFrame:NSZeroRect];
+                // Bottom center, clear of chiaki-ng's own buttons. Qt's view is flipped (y grows downwards).
+                BOOL flipped = [cv isFlipped];
+                CGFloat hudY = flipped ? cv.bounds.size.height - 42 : 16;
+                [g_hud_badge setFrame:NSMakeRect((cv.bounds.size.width - 460) / 2, hudY, 460, 26)];
                 [g_hud_badge setEditable:NO];
                 [g_hud_badge setSelectable:NO];
                 [g_hud_badge setBezeled:NO];
                 [g_hud_badge setDrawsBackground:YES];
                 [g_hud_badge setFont:[NSFont monospacedSystemFontOfSize:11.5 weight:NSFontWeightBold]];
-                [g_hud_badge setAutoresizingMask:NSViewMinYMargin | NSViewMaxXMargin];
+                [g_hud_badge setAutoresizingMask:NSViewMinXMargin | NSViewMaxXMargin |
+                                                 (flipped ? NSViewMinYMargin : NSViewMaxYMargin)];
                 g_hud_badge.wantsLayer = YES;
                 g_hud_badge.layer.cornerRadius = 6.0;
                 [cv addSubview:g_hud_badge];

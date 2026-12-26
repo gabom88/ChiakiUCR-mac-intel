@@ -1060,7 +1060,7 @@ struct ContentView: View {
                             .fill(vm.isChiakiConnected ? Color.green : Color.orange)
                             .frame(width: 10, height: 10)
                         Text(vm.isChiakiConnected
-                             ? "Conectado a chiaki-ng (PID \(vm.chiakiPid)) — DualSense Virtual Activo"
+                             ? "Conectado a chiaki-ng (PID \(String(vm.chiakiPid))) — DualSense Virtual Activo"
                              : "chiaki-ng no está abierto con el plugin UCR")
                             .font(.system(size: 13, weight: .bold))
                     }

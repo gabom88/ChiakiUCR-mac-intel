@@ -1,0 +1,53 @@
+name: Diagnostico temporal
+on:
+  push:
+    branches: [claude/diagnostico]
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash instalar-intel.command
+      - name: Diagnostico
+        run: |
+          set +e
+          mkdir -p /tmp/r; cd /tmp/r
+          BIN=/Applications/chiaki-ng.app/Contents/MacOS/chiaki
+          LIB=/Applications/Chiaki-UCR.app/Contents/Frameworks/libchiaki_ucr.dylib
+          state="/tmp/chiaki_ucr_state.shm.$(id -u)"
+          cat > /tmp/win.swift <<'S'
+          import Cocoa
+          for w in CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as! [[String: Any]]
+          where (w["kCGWindowLayer"] as? Int) == 0 {
+              print(w["kCGWindowNumber"]!, w["kCGWindowOwnerName"] ?? "", w["kCGWindowIsOnscreen"] ?? 0, w["kCGWindowBounds"]!)
+          }
+          S
+          swiftc /tmp/win.swift -o /tmp/win
+          screencapture -x panel-pantalla.png
+          id=$(/tmp/win | awk '$2=="Chiaki-UCR" && $3==1{print $1; exit}'); screencapture -x -l "$id" panel.png
+          osascript -e 'tell application "Chiaki-UCR" to activate' -e 'delay 1' -e 'tell application "System Events" to keystroke "u" using command down'
+          sleep 4; screencapture -x acerca.png
+          osascript -e 'tell application "Chiaki-UCR" to quit'; sleep 1; killall Chiaki-UCR
+          run() { # nombre, plugin, args
+            n=$1; p=$2; shift 2
+            od -An -t u4 -N 16 "$state" > "$n-estado0.txt"
+            if [ -n "$p" ]; then DYLD_INSERT_LIBRARIES="$p" "$BIN" "$@" > "$n.log" 2>&1 & else "$BIN" "$@" > "$n.log" 2>&1 & fi
+            pid=$!; sleep 25
+            od -An -t u4 -N 16 "$state" > "$n-estado1.txt"
+            /tmp/win > "$n-ventanas.txt"; screencapture -x "$n.png"
+            sample $pid 2 -file "$n-sample.txt" >/dev/null 2>&1
+            vmmap $pid 2>/dev/null | grep -iE "ucr|SDL" | head > "$n-vmmap.txt"
+            kill $pid; sleep 2; kill -9 $pid 2>/dev/null
+          }
+          run sin ""
+          run con "$LIB"
+          run con-opengl "$LIB" --opengl
+          cp -R ~/Library/Logs/DiagnosticReports/chiaki* . 2>/dev/null
+          sysctl -n machdep.cpu.brand_string > cpu.txt; sw_vers >> cpu.txt
+          ls -la
+          git init -q -b claude/resultados . && git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "Resultados del diagnostico"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude/resultados

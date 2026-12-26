@@ -5,14 +5,14 @@
 <h1 align="center">Chiaki-UCR para macOS</h1>
 
 <p align="center">
-  <b>Mapeador nativo de Ratón y Teclado a DualSense Virtual de PlayStation para chiaki-ng en Apple Silicon</b>
+  <b>Mapeador nativo de Ratón y Teclado a DualSense Virtual de PlayStation para chiaki-ng en Mac Intel y Apple Silicon</b>
 </p>
 
 <p align="center">
   <a href="https://github.com/ChrystianLozano/ChiakiUCR/releases/latest">
     <img src="https://img.shields.io/github/v/release/ChrystianLozano/ChiakiUCR?style=for-the-badge&color=007AFF&logo=apple" alt="Última Versión">
   </a>
-  <img src="https://img.shields.io/badge/Platform-macOS%20(Apple%20Silicon)-black?style=for-the-badge&logo=apple" alt="macOS Apple Silicon">
+  <img src="https://img.shields.io/badge/Platform-macOS%20(Intel%20%7C%20Apple%20Silicon)-black?style=for-the-badge&logo=apple" alt="macOS Intel y Apple Silicon">
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="Licencia MIT">
   <a href="https://www.paypal.com/donate/?hosted_button_id=2J23ZH6FKZDN2">
     <img src="https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal" alt="Donar con PayPal">
@@ -43,13 +43,29 @@ A diferencia de soluciones externas lentas o que requieren drivers de kernel pes
   * Multiplicador ADS para apuntar con precisión (clic derecho).
   * Curvas de respuesta (lineal / exponencial) y suavizado de micro-movimientos.
 * **🚗 Modo Vehículo Inteligente (F6):** Conduce en juegos estilo GTA VI alternando el modo vehículo donde `W` se convierte en acelerador analógico (`R2`), `S` en freno/reversa (`L2`) y las flechas Arriba/Abajo controlan el cabeceo en aeronaves y motos.
-* **⚡ Telemetría y Monitoreo en Tiempo Real:** La app SwiftUI se sincroniza a alta velocidad con el plugin inyectado mediante memoria compartida POSIX (`/tmp/chiaki_ucr_state.shm`).
+* **⚡ Telemetría y Monitoreo en Tiempo Real:** La app SwiftUI se sincroniza a alta velocidad con el plugin inyectado mediante memoria compartida POSIX (`/tmp/chiaki_ucr_state.shm.<uid>`).
 * **🔒 Captura de Cursor Fluida:** Alterna el bloqueo/liberación del puntero en cualquier momento con `F8` (o `Option + M`).
 * **🎨 Perfiles Rápidos:** Cambia entre perfiles optimizados para *Shooters / FPS* (*Arc Raiders*) y el esquema oficial de *GTA VI*.
 
 ---
 
-## 📥 Descarga e Instalación Rápida
+## 💻 Instalación en Mac con Intel
+
+Requiere **macOS 15 (Sequoia)** o posterior. Abre la **Terminal**, entra en la carpeta del proyecto y ejecuta:
+
+```bash
+bash instalar-intel.command
+```
+
+El script instala chiaki-ng si hace falta, compila Chiaki-UCR para Intel y lo copia a `/Applications`.
+
+* **No actualices chiaki-ng más allá de la 1.10.0:** es la última versión publicada para Intel (`amd64`); desde la 1.10.1 solo hay versión para Apple Silicon.
+* **MacBook con Touch Bar:** usa **`Option + M`** (capturar ratón) y **`Option + B`** (modo vehículo) en lugar de `F8` y `F6`. Para tener `F10` (botón PS) y `F12` (Share), mantén pulsada `fn`, o fija las teclas F1, F2… en *Ajustes del Sistema > Teclado > Ajustes de la Touch Bar*.
+* **Si el vídeo se ve mal o en negro**, prueba el renderizador OpenGL en los ajustes de vídeo de chiaki-ng.
+
+---
+
+## 📥 Descarga e Instalación Rápida (Apple Silicon)
 
 ### 1. Requisitos Previos
 * Mac con procesador **Apple Silicon (M1 / M2 / M3 / M4)** con macOS 13 (Ventura) o posterior.
@@ -81,7 +97,7 @@ xattr -cr /Applications/Chiaki-UCR.app
 3. Inicia la transmisión con tu PS5 o PS4 en chiaki-ng.
 4. **Atajos en partida:**
    * **`F8`** (o **`Option + M`**): Bloquea el ratón dentro del juego y activa el control DualSense. Vuelve a presionarlo para liberar el cursor y usar tu Mac normalmente.
-   * **`F6`**: Alterna el **Modo Conducción / Vehículo** (W = Acelerar R2 / S = Frenar L2).
+   * **`F6`** (o **`Option + B`**): Alterna el **Modo Conducción / Vehículo** (W = Acelerar R2 / S = Frenar L2).
 
 ### ⌨️ Mapeo de Teclas (Perfil GTA VI & Shooter Híbrido)
 
@@ -121,8 +137,11 @@ Si deseas compilar el proyecto tú mismo:
 git clone https://github.com/ChrystianLozano/ChiakiUCR.git
 cd ChiakiUCR
 
-# 2. Compilar la aplicación y el plugin dylib
+# 2. Compilar la aplicación y el plugin dylib (para el procesador de tu Mac)
 make
+
+#    ...o un binario universal Intel + Apple Silicon
+make clean && make ARCHS="x86_64 arm64"
 
 # 3. (Opcional) Empaquetar el ZIP de distribución
 make release

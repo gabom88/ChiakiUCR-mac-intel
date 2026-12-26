@@ -239,10 +239,8 @@ final class UCRViewModel: ObservableObject {
     }
 
     private func openSharedMemory() {
-        let fd = open(CHIAKI_UCR_SHM_PATH, O_CREAT | O_RDWR, 0o666)
+        let fd = chiaki_ucr_open_shm()
         guard fd >= 0 else { return }
-        fchmod(fd, 0o666)
-        ftruncate(fd, off_t(MemoryLayout<ChiakiUCRSharedState>.stride))
         let raw = mmap(nil, MemoryLayout<ChiakiUCRSharedState>.stride, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0)
         close(fd)
         guard raw != MAP_FAILED, let ptr = raw else { return }
@@ -274,6 +272,27 @@ final class UCRViewModel: ObservableObject {
         gtaWSAsTriggers = (s.pointee.gta_W_S_triggers_in_vehicle != 0)
         wheelAssist = (s.pointee.wheel_assist_enabled != 0)
         wheelSens = Double((s.pointee.wheel_sens >= 0.2 && s.pointee.wheel_sens <= 2.0) ? s.pointee.wheel_sens : 0.8)
+
+        // Without this, reopening the app would overwrite the user's custom keys with the defaults
+        btnL2Key = s.pointee.key_l2
+        btnR2Key = s.pointee.key_r2
+        withUnsafeBytes(of: &s.pointee.button_key_primary) { raw in
+            let keys = raw.bindMemory(to: UInt16.self)
+            btnCrossKey = keys[Int(UCR_BTN_CROSS.rawValue)]
+            btnCircleKey = keys[Int(UCR_BTN_CIRCLE.rawValue)]
+            btnSquareKey = keys[Int(UCR_BTN_SQUARE.rawValue)]
+            btnTriangleKey = keys[Int(UCR_BTN_TRIANGLE.rawValue)]
+            btnL1Key = keys[Int(UCR_BTN_L1.rawValue)]
+            btnR1Key = keys[Int(UCR_BTN_R1.rawValue)]
+            btnL3Key = keys[Int(UCR_BTN_L3.rawValue)]
+            btnR3Key = keys[Int(UCR_BTN_R3.rawValue)]
+            btnTouchpadKey = keys[Int(UCR_BTN_TOUCHPAD.rawValue)]
+            btnOptionsKey = keys[Int(UCR_BTN_OPTIONS.rawValue)]
+            btnPSKey = keys[Int(UCR_BTN_PS.rawValue)]
+        }
+        withUnsafeBytes(of: &s.pointee.button_key_secondary) { raw in
+            btnSquareAltKey = raw.bindMemory(to: UInt16.self)[Int(UCR_BTN_SQUARE.rawValue)]
+        }
     }
 
     func syncToShm() {
@@ -677,7 +696,7 @@ struct AboutView: View {
                             .cornerRadius(4)
                     }
 
-                    Text("Mapeador nativo de Ratón y Teclado a DualSense Virtual de PS5 para chiaki-ng en Apple Silicon.")
+                    Text("Mapeador nativo de Ratón y Teclado a DualSense Virtual de PS5 para chiaki-ng en Mac (Intel y Apple Silicon).")
                         .font(.system(size: 11.5))
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -817,6 +836,13 @@ struct AboutView: View {
         }
     }
 
+    // Upstream releases only ship an arm64 build, which cannot run on Intel Macs
+    #if arch(x86_64)
+    private static let updateHint = "Ojo: la descarga oficial es solo para Apple Silicon. En Intel hay que compilarla."
+    #else
+    private static let updateHint = "Hay una nueva versión de Chiaki-UCR lista para descargar."
+    #endif
+
     @ViewBuilder
     private var updateStatusCard: some View {
         switch vm.updateChecker.status {
@@ -856,7 +882,7 @@ struct AboutView: View {
                     Text("¡Nueva versión disponible: \(version)!")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(.primary)
-                    Text("Hay una nueva versión de Chiaki-UCR lista para descargar.")
+                    Text(Self.updateHint)
                         .font(.system(size: 10.5))
                         .foregroundColor(.secondary)
                 }
@@ -918,7 +944,7 @@ struct ContentView: View {
                              : "chiaki-ng no está abierto con el plugin UCR")
                             .font(.system(size: 13, weight: .bold))
                     }
-                    Text("Atajo en juego: Pulsa F8 (u Option+M) para bloquear/liberar el Ratón • F6 alterna Modo Conducción GTA")
+                    Text("Atajo en juego: Pulsa F8 (u Option+M) para bloquear/liberar el Ratón • F6 (u Option+B) alterna Modo Conducción GTA")
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                 }

@@ -88,6 +88,7 @@ static int   g_virtual_device_index = -1;
 static pthread_mutex_t g_input_mutex = PTHREAD_MUTEX_INITIALIZER;
 static bool     g_key_down[256] = {false};
 static uint64_t g_key_min_hold_until_ns[256] = {0};
+static bool     g_key_suppressed[256] = {false}; // Hotkey letters ignored until released
 static bool     g_cgevent_keystate_supported = false;
 static bool     g_app_is_active = true;
 
@@ -256,14 +257,10 @@ static void init_default_shared_state(ChiakiUCRSharedState *s) {
 }
 
 static void setup_shared_memory(void) {
-    int fd = open(CHIAKI_UCR_SHM_PATH, O_CREAT | O_RDWR, 0666);
+    int fd = chiaki_ucr_open_shm();
     if (fd < 0) {
         perror("[ChiakiUCR] open shm failed");
         return;
-    }
-    fchmod(fd, 0666);
-    if (ftruncate(fd, sizeof(ChiakiUCRSharedState)) != 0) {
-        perror("[ChiakiUCR] ftruncate failed");
     }
     void *ptr = mmap(NULL, sizeof(ChiakiUCRSharedState), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     close(fd);
@@ -383,6 +380,7 @@ static void update_hud_and_cursor_on_main_thread(void) {
 static void clear_all_inputs_locked(void) {
     memset(g_key_down, 0, sizeof(g_key_down));
     memset(g_key_min_hold_until_ns, 0, sizeof(g_key_min_hold_until_ns));
+    memset(g_key_suppressed, 0, sizeof(g_key_suppressed));
     g_mouse_left_down = false;
     g_mouse_right_down = false;
     g_mouse_middle_down = false;
@@ -478,6 +476,14 @@ static inline bool is_movement_key_pressed(uint16_t vk, uint64_t t_now) {
     if (vk >= 256) return false;
     if (!g_app_is_active) return false;
 
+    // Option+M / Option+B are hotkeys: the letter must not also press its controller button.
+    // The hardware poll can see the key before its event arrives, so check Option here too.
+    if (g_key_suppressed[vk]) return false;
+    if ((vk == kVK_ANSI_M || vk == kVK_ANSI_B) &&
+        (query_hw_key(kVK_Option) || query_hw_key(kVK_RightOption))) {
+        return false;
+    }
+
     bool hw_down = query_hw_key(vk);
     if (hw_down) {
         g_key_down[vk] = true;
@@ -507,6 +513,27 @@ static inline Sint16 float_to_axis(float v) {
     if (iv > 32767) iv = 32767;
     if (iv < -32768) iv = -32768;
     return (Sint16)iv;
+}
+
+// Puts the virtual controller back at rest. Clearing our own key state alone is not enough:
+// SDL keeps reporting the last value it was given.
+static void release_virtual_controller_locked(void) {
+    clear_all_inputs_locked();
+    for (int a = 0; a < UCR_AXIS_COUNT; a++) {
+        g_shm->axes[a] = 0;
+        Sint16 sdl_rest = (a == UCR_AXIS_TRIGGERLEFT || a == UCR_AXIS_TRIGGERRIGHT) ? -32768 : 0;
+        fn_SDL_JoystickSetVirtualAxis(g_virtual_joy, a, sdl_rest);
+    }
+    for (int b = 0; b < UCR_BTN_COUNT; b++) {
+        if (g_shm->buttons[b] != 0) {
+            g_shm->buttons[b] = 0;
+            fn_SDL_JoystickSetVirtualButton(g_virtual_joy, b, 0);
+        }
+    }
+    g_shm->norm_stick_lx = 0.0f;
+    g_shm->norm_stick_ly = 0.0f;
+    g_shm->norm_stick_rx = 0.0f;
+    g_shm->norm_stick_ry = 0.0f;
 }
 
 static void tick_ucr_engine(void) {
@@ -585,29 +612,14 @@ static void tick_ucr_engine(void) {
 
     // If Chiaki is not the active foreground application, release all inputs cleanly so nothing sticks
     if (!g_app_is_active) {
-        clear_all_inputs_locked();
-        for (int a = 0; a < UCR_AXIS_COUNT; a++) {
-            g_shm->axes[a] = 0;
-            Sint16 sdl_rest = (a == UCR_AXIS_TRIGGERLEFT || a == UCR_AXIS_TRIGGERRIGHT) ? -32768 : 0;
-            fn_SDL_JoystickSetVirtualAxis(g_virtual_joy, a, sdl_rest);
-        }
-        for (int b = 0; b < UCR_BTN_COUNT; b++) {
-            if (g_shm->buttons[b] != 0) {
-                g_shm->buttons[b] = 0;
-                fn_SDL_JoystickSetVirtualButton(g_virtual_joy, b, 0);
-            }
-        }
-        g_shm->norm_stick_lx = 0.0f;
-        g_shm->norm_stick_ly = 0.0f;
-        g_shm->norm_stick_rx = 0.0f;
-        g_shm->norm_stick_ry = 0.0f;
+        release_virtual_controller_locked();
         pthread_mutex_unlock(&g_input_mutex);
         return;
     }
 
     // If Command key is held (e.g. Cmd+Tab, Cmd+Q, Cmd+H), do not send game inputs
     if (query_hw_key(kVK_Command) || query_hw_key(kVK_RightCommand)) {
-        clear_all_inputs_locked();
+        release_virtual_controller_locked();
         pthread_mutex_unlock(&g_input_mutex);
         return;
     }
@@ -803,6 +815,16 @@ static void tick_ucr_engine(void) {
         bool pressed = is_button_key_pressed(g_shm->button_key_primary[b], t_now) ||
                        is_button_key_pressed(g_shm->button_key_secondary[b], t_now);
 
+        // In vehicle mode Arrow Up / Down pitch the aircraft, so they must not press the D-Pad too
+        if (vehicle_mode && g_shm->gta_W_S_triggers_in_vehicle &&
+            (b == UCR_BTN_DPAD_UP || b == UCR_BTN_DPAD_DOWN)) {
+            uint16_t arrow = (b == UCR_BTN_DPAD_UP) ? kVK_UpArrow : kVK_DownArrow;
+            uint16_t k1 = g_shm->button_key_primary[b];
+            uint16_t k2 = g_shm->button_key_secondary[b];
+            pressed = (k1 != arrow && is_button_key_pressed(k1, t_now)) ||
+                      (k2 != arrow && is_button_key_pressed(k2, t_now));
+        }
+
         if (mouse_capture) {
             // Extra Mouse Button conveniences when mouse capture is active:
             if (b == UCR_BTN_R3 && (g_mouse_middle_down || hw_mid)) pressed = true;
@@ -839,6 +861,13 @@ static bool is_mapped_game_key(uint16_t kc) {
     return false;
 }
 
+static void suppress_key_until_release(uint16_t kc) {
+    pthread_mutex_lock(&g_input_mutex);
+    g_key_suppressed[kc] = true;
+    g_key_down[kc] = false;
+    pthread_mutex_unlock(&g_input_mutex);
+}
+
 static NSEvent* handle_cocoa_event(NSEvent *event) {
     if (!g_shm) return event;
 
@@ -852,14 +881,18 @@ static NSEvent* handle_cocoa_event(NSEvent *event) {
         bool toggle_key = (kc == g_shm->toggle_key_code) || (kc == kVK_F8);
 
         if (toggle_key || opt_m) {
+            if (opt_m) suppress_key_until_release(kc);
             if (![event isARepeat]) {
                 set_capture_active(g_shm->capture_active == 0);
             }
             return nil; // Swallow hotkey
         }
 
-        // Check GTA Vehicle Mode Toggle (F6 by default)
-        if (kc == g_shm->key_vehicle_toggle) {
+        // Check GTA Vehicle Mode Toggle (F6 by default, or Option + B for Touch Bar MacBooks,
+        // which have no physical function keys)
+        bool opt_b = ((flags & NSEventModifierFlagOption) != 0) && (kc == kVK_ANSI_B);
+        if (kc == g_shm->key_vehicle_toggle || opt_b) {
+            if (opt_b) suppress_key_until_release(kc);
             if (![event isARepeat]) {
                 g_shm->vehicle_mod_active = !g_shm->vehicle_mod_active;
                 update_hud_and_cursor_on_main_thread();
@@ -893,6 +926,10 @@ static NSEvent* handle_cocoa_event(NSEvent *event) {
             unsigned short kc = [event keyCode];
             if (kc < 256) {
                 g_key_down[kc] = false;
+                if (g_key_suppressed[kc]) {
+                    g_key_suppressed[kc] = false;
+                    g_key_min_hold_until_ns[kc] = 0;
+                }
             }
             bool swallow = (g_shm->capture_active != 0) || is_mapped_game_key(kc);
             pthread_mutex_unlock(&g_input_mutex);
@@ -1085,6 +1122,9 @@ static void* ucr_bootstrap_thread(void *arg) {
 
 __attribute__((constructor))
 static void chiaki_ucr_plugin_init(void) {
+    // Child processes (e.g. QtWebEngineProcess, used by the PSN login) inherit DYLD_INSERT_LIBRARIES.
+    // Loading there would overwrite chiaki_pid and leave a thread waiting for SDL2 forever.
+    if (strcmp(getprogname(), "chiaki") != 0) return;
     fprintf(stderr, "[ChiakiUCR] Initializing Virtual DualSense & Mouse/KB Engine v2 for Chiaki-ng...\n");
     setup_shared_memory();
     pthread_t tid;

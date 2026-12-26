@@ -3,12 +3,15 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdio.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
 
 #define CHIAKI_UCR_MAGIC 0x5543524D // "UCRM"
 #define CHIAKI_UCR_VERSION 3
 #define UCR_KEY_NONE 0xFFFF
 #define CHIAKI_UCR_SHM_PATH "/tmp/chiaki_ucr_state.shm"
-#define CHIAKI_UCR_CONFIG_PATH "/tmp/chiaki_ucr_config.json"
 
 // SDL_GameControllerButton indices (standard SDL2 order used by Chiaki-ng)
 enum UCR_SDL_Button {
@@ -122,5 +125,21 @@ typedef struct __attribute__((packed, aligned(8))) {
     uint8_t  pad5[3];
     float    wheel_sens;                  // Wheel cursor sensitivity (0.2 .. 2.0, default: 0.8)
 } ChiakiUCRSharedState;
+
+// Opens the state file shared by the app and the plugin. /tmp is world-writable, so the file is
+// per-user, private (0600), and never opened through a symlink or if another user owns it.
+static inline int chiaki_ucr_open_shm(void) {
+    char path[128];
+    snprintf(path, sizeof(path), "%s.%u", CHIAKI_UCR_SHM_PATH, (unsigned)getuid());
+    int fd = open(path, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (fd < 0) return -1;
+    struct stat st;
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != getuid() ||
+        fchmod(fd, 0600) != 0 || ftruncate(fd, sizeof(ChiakiUCRSharedState)) != 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
 
 #endif // CHIAKI_UCR_SHARED_H

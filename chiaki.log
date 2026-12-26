@@ -1,0 +1,87 @@
+[ChiakiUCR] Initializing Virtual DualSense & Mouse/KB Engine v2 for Chiaki-ng...
+chiaki.gui: [libplacebo] Initialized libplacebo v7.360.1 (API v360)
+qt.qpa.openglcontext: Could not create NSOpenGLContext with shared context, falling back to unshared context.
+chiaki.gui: [libplacebo] Detected OpenGL version strings:
+chiaki.gui: [libplacebo]     GL_VERSION:  4.1 APPLE-23.1.1
+chiaki.gui: [libplacebo]     GL_VENDOR:   Apple Inc.
+chiaki.gui: [libplacebo]     GL_RENDERER: Apple Software Renderer
+chiaki.gui: [libplacebo]     GL_SHADING_LANGUAGE_VERSION: 4.10
+chiaki.gui: [libplacebo] pl_gpu_create_gl: OpenGL error: GL_INVALID_ENUM
+chiaki.gui: [libplacebo] Encountered errors while detecting GPU capabilities... ignoring, but expect limitations/issues
+chiaki.gui: [libplacebo] GPU information:
+chiaki.gui: [libplacebo]     GLSL version: 410
+chiaki.gui: [libplacebo]       subgroup_size:             0
+chiaki.gui: [libplacebo]       min_gather_offset:         -32
+chiaki.gui: [libplacebo]       max_gather_offset:         31
+chiaki.gui: [libplacebo]     Limits:
+chiaki.gui: [libplacebo]       thread_safe:               1
+chiaki.gui: [libplacebo]       callbacks:                 1
+chiaki.gui: [libplacebo]       max_buf_size:              18446744073709551615
+chiaki.gui: [libplacebo]       max_ubo_size:              65536
+chiaki.gui: [libplacebo]       max_ssbo_size:             0
+chiaki.gui: [libplacebo]       max_vbo_size:              18446744073709551615
+chiaki.gui: [libplacebo]       max_mapped_size:           0
+chiaki.gui: [libplacebo]       max_buffer_texels:         0
+chiaki.gui: [libplacebo]       align_host_ptr:            0
+chiaki.gui: [libplacebo]       host_cached:               0
+chiaki.gui: [libplacebo]       max_tex_1d_dim:            16384
+chiaki.gui: [libplacebo]       max_tex_2d_dim:            16384
+chiaki.gui: [libplacebo]       max_tex_3d_dim:            16384
+chiaki.gui: [libplacebo]       blittable_1d_3d:           0
+chiaki.gui: [libplacebo]       buf_transfer:              1
+chiaki.gui: [libplacebo]       align_tex_xfer_pitch:      4
+chiaki.gui: [libplacebo]       align_tex_xfer_offset:     32
+chiaki.gui: [libplacebo]       max_variable_comps:        4096
+chiaki.gui: [libplacebo]       max_constants:             0
+chiaki.gui: [libplacebo]       max_pushc_size:            0
+chiaki.gui: [libplacebo]       align_vertex_stride:       1
+chiaki.gui: [libplacebo]       fragment_queues:           1
+chiaki.gui: [libplacebo]       compute_queues:            0
+chiaki.gui: [libplacebo] Registering hook pass: FidelityFX Super Resolution v1.0.2 (EASU)
+chiaki.gui: [libplacebo] Registering hook pass: FidelityFX Super Resolution v1.0.2 (RCAS)
+chiaki.gui: [libplacebo] Registering hook pass: feature map 1
+chiaki.gui: [libplacebo] Registering hook pass: feature map 2
+chiaki.gui: [libplacebo] Registering hook pass: mapping 1_1
+chiaki.gui: [libplacebo] Registering hook pass: mapping 1_2
+chiaki.gui: [libplacebo] Registering hook pass: mapping 2_1
+chiaki.gui: [libplacebo] Registering hook pass: mapping 2_2
+chiaki.gui: [libplacebo] Registering hook pass: mapping 3_1
+chiaki.gui: [libplacebo] Registering hook pass: mapping 3_2
+chiaki.gui: [libplacebo] Registering hook pass: mapping 4_1
+chiaki.gui: [libplacebo] Registering hook pass: mapping 4_2
+chiaki.gui: [libplacebo] Registering hook pass: sub-band residuals 1
+chiaki.gui: [libplacebo] Registering hook pass: sub-band residuals 2
+chiaki.gui: [libplacebo] Registering hook pass: sub-pixel convolution 1
+chiaki.gui: [libplacebo] Registering hook pass: aggregation
+chiaki.gui: [libplacebo] Registering hook pass: feature map 1
+chiaki.gui: [libplacebo] Registering hook pass: feature map 2
+chiaki.gui: [libplacebo] Registering hook pass: feature map 3
+chiaki.gui: [libplacebo] Registering hook pass: feature map 4
+chiaki.gui: [libplacebo] Registering hook pass: mapping 1_1
+chiaki.gui: [libplacebo] Registering hook pass: mapping 1_2
+chiaki.gui: [libplacebo] Registering hook pass: mapping 1_3
+chiaki.gui: [libplacebo] Registering hook pass: mapping 1_4
+chiaki.gui: [libplacebo] Registering hook pass: mapping 2_1
+chiaki.gui: [libplacebo] Registering hook pass: mapping 2_2
+chiaki.gui: [libplacebo] Registering hook pass: mapping 2_3
+chiaki.gui: [libplacebo] Registering hook pass: mapping 2_4
+chiaki.gui: [libplacebo] Registering hook pass: mapping 3_1
+chiaki.gui: [libplacebo] Registering hook pass: mapping 3_2
+chiaki.gui: [libplacebo] Registering hook pass: mapping 3_3
+chiaki.gui: [libplacebo] Registering hook pass: mapping 3_4
+chiaki.gui: [libplacebo] Registering hook pass: mapping 4_1
+chiaki.gui: [libplacebo] Registering hook pass: mapping 4_2
+chiaki.gui: [libplacebo] Registering hook pass: mapping 4_3
+chiaki.gui: [libplacebo] Registering hook pass: mapping 4_4
+chiaki.gui: [libplacebo] Registering hook pass: sub-band residuals 1
+chiaki.gui: [libplacebo] Registering hook pass: sub-band residuals 2
+chiaki.gui: [libplacebo] Registering hook pass: sub-band residuals 3
+chiaki.gui: [libplacebo] Registering hook pass: sub-band residuals 4
+chiaki.gui: [libplacebo] Registering hook pass: sub-pixel convolution 1
+chiaki.gui: [libplacebo] Registering hook pass: aggregation
+qrc:/Main.qml:407:9: QML Shortcut: Shortcut: Only binding to one of multiple key bindings associated with 70. Use 'sequences: [ <key> ]' to bind to all of them.
+qrc:/Main.qml:377:9: QML Shortcut: Shortcut: Only binding to one of multiple key bindings associated with 70. Use 'sequences: [ <key> ]' to bind to all of them.
+qrc:/Main.qml:347:9: QML Shortcut: Shortcut: Only binding to one of multiple key bindings associated with 70. Use 'sequences: [ <key> ]' to bind to all of them.
+chiaki.gui: [libplacebo] Spent 13.900 ms compiling shader
+[ChiakiUCR] Touchpad mapping registered (rc=1, guid=ff00a2e74c050000e60c000000007601)
+[ChiakiUCR] Attached Virtual DualSense at index 0 (handle=0x7fd7ace90590)

@@ -1,0 +1,120 @@
+100 CursorUIViewService 0 {
+    Height = 64;
+    Width = 64;
+    X = 0;
+    Y = 1016;
+}
+99 chiaki-ng 0 {
+    Height = 500;
+    Width = 500;
+    X = 0;
+    Y = 580;
+}
+97 Spotlight 0 {
+    Height = 64;
+    Width = 64;
+    X = 0;
+    Y = 580;
+}
+94 chiaki-ng 0 {
+    Height = 931;
+    Width = 1920;
+    X = 0;
+    Y = 0;
+}
+93 chiaki-ng 0 {
+    Height = 0;
+    Width = 0;
+    X = 0;
+    Y = 0;
+}
+91 chiaki-ng 0 {
+    Height = 30;
+    Width = 1920;
+    X = 0;
+    Y = 0;
+}
+90 chiaki-ng 0 {
+    Height = 30;
+    Width = 1920;
+    X = 0;
+    Y = 0;
+}
+89 chiaki-ng 0 {
+    Height = 30;
+    Width = 1920;
+    X = 0;
+    Y = 0;
+}
+88 chiaki-ng 0 {
+    Height = 30;
+    Width = 1920;
+    X = 0;
+    Y = 0;
+}
+87 chiaki-ng 1 {
+    Height = 959;
+    Width = 1920;
+    X = 0;
+    Y = 31;
+}
+85 nsattributedstringagent 0 {
+    Height = 0;
+    Width = 0;
+    X = 0;
+    Y = 0;
+}
+84 CursorUIViewService 0 {
+    Height = 64;
+    Width = 64;
+    X = 0;
+    Y = 580;
+}
+32 Accessibility 0 {
+    Height = 500;
+    Width = 500;
+    X = 0;
+    Y = 580;
+}
+19 Finder 0 {
+    Height = 64;
+    Width = 64;
+    X = 0;
+    Y = 580;
+}
+14 Finder 0 {
+    Height = 30;
+    Width = 1920;
+    X = 0;
+    Y = 0;
+}
+13 Finder 0 {
+    Height = 30;
+    Width = 1920;
+    X = 0;
+    Y = 0;
+}
+12 Finder 0 {
+    Height = 30;
+    Width = 1920;
+    X = 0;
+    Y = 0;
+}
+11 Finder 0 {
+    Height = 30;
+    Width = 1920;
+    X = 0;
+    Y = 0;
+}
+101 AutoFill 0 {
+    Height = 237;
+    Width = 312;
+    X = 0;
+    Y = 843;
+}
+98 CursorUIViewService 0 {
+    Height = 64;
+    Width = 64;
+    X = 0;
+    Y = 580;
+}

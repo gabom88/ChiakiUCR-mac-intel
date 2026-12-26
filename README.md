@@ -10,10 +10,6 @@
 
 Esta es una adaptación para **Mac con procesador Intel** de [Chiaki-UCR](https://github.com/ChrystianLozano/ChiakiUCR), creado por Chrystian Lozano para Apple Silicon. Funciona junto a [chiaki-ng](https://github.com/chiaki-ng/chiaki-ng), la app que transmite la consola a tu Mac.
 
-<p align="center">
-  <img src="assets/panel.png" alt="Panel de control de Chiaki-UCR" width="850">
-</p>
-
 **Contenido:** [Requisitos](#requisitos) · [Instalación](#instalación) · [Guía de uso](#guía-de-uso) · [Controles](#controles) · [Ajustes](#ajustes) · [Solución de problemas](#solución-de-problemas) · [Cambios frente al original](#cambios-frente-al-original)
 
 ## Requisitos
@@ -58,10 +54,6 @@ Cuando el indicador de arriba se pone **verde**, el mando virtual está activo.
 ### 3. Conecta con la consola
 
 En chiaki-ng, elige tu consola. La primera vez tendrás que registrarla con el código del paso 1. Si macOS pide acceso a la **red local**, acéptalo: sin él no encontrará la consola.
-
-<p align="center">
-  <img src="assets/chiaki.png" alt="chiaki-ng abierto con el plugin de Chiaki-UCR" width="850">
-</p>
 
 ### 4. Elige un perfil
 

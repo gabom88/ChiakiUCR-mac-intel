@@ -52,10 +52,17 @@ jobs:
           S
           swiftc /tmp/key.swift -o /tmp/key
           # vivo | captura,ads,andar,vehiculo | ejes | botones
-          st() { echo "$1: vivo=$(od -An -t u4 -j 8 -N 4 "$state") modos=$(od -An -t u1 -j 16 -N 4 "$state") ejes=$(od -An -t d2 -j 20 -N 12 "$state") botones=$(od -An -v -t u1 -w32 -j 32 -N 21 "$state" 2>/dev/null || od -An -v -t u1 -j 32 -N 21 "$state" | tr -d '\n')" >> estado.txt; }
+          st() { sleep 0.4; python3 - "$1" "$state" >> estado.txt <<'P'
+          import struct,sys
+          d=open(sys.argv[2],'rb').read()
+          print(sys.argv[1],'vivo',struct.unpack_from('<I',d,8)[0],'captura/ads/andar/vehiculo',list(d[16:20]),'ejes',struct.unpack_from('<6h',d,20),'botones',[i for i in range(21) if d[32+i]])
+          P
+          }
           open -n -a /Applications/chiaki-ng.app --stderr /tmp/r/chiaki.log --env "DYLD_INSERT_LIBRARIES=/tmp/shim.dylib:$LIB"
-          sleep 25
-          osascript -e 'tell application "chiaki-ng" to activate'; sleep 2
+          for _ in $(seq 180); do [ "$(od -An -t u4 -j 8 -N 4 "$state" | tr -d ' ')" -gt 300 ] && break; sleep 1; done
+          osascript -e 'tell application "chiaki-ng" to activate'; sleep 5
+          osascript -e 'tell application "System Events" to name of first process whose frontmost is true' > frente.txt 2>&1
+          /tmp/win > ventanas.txt
           st inicio; sleep 1; st un-segundo-despues
           screencapture -x chiaki-pantalla.png
           id=$(/tmp/win | awk '$2=="chiaki-ng" && $3==1{print $1; exit}'); screencapture -x -l "$id" chiaki.png

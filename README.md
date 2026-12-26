@@ -1,163 +1,171 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Chiaki-UCR Logo" width="180" style="border-radius: 50%;">
+  <img src="assets/logo.png" alt="Logo de Chiaki-UCR" width="160">
 </p>
 
-<h1 align="center">Chiaki-UCR para macOS</h1>
+<h1 align="center">Chiaki-UCR para Mac con Intel</h1>
 
 <p align="center">
-  <b>Mapeador nativo de Ratón y Teclado a DualSense Virtual de PlayStation para chiaki-ng en Mac Intel y Apple Silicon</b>
+  <b>Juega a tu PS5 o PS4 en el Mac con ratón y teclado, como si fueran un mando DualSense.</b>
 </p>
+
+Esta es una adaptación para **Mac con procesador Intel** de [Chiaki-UCR](https://github.com/ChrystianLozano/ChiakiUCR), creado por Chrystian Lozano para Apple Silicon. Funciona junto a [chiaki-ng](https://github.com/chiaki-ng/chiaki-ng), la app que transmite la consola a tu Mac.
 
 <p align="center">
-  <a href="https://github.com/ChrystianLozano/ChiakiUCR/releases/latest">
-    <img src="https://img.shields.io/github/v/release/ChrystianLozano/ChiakiUCR?style=for-the-badge&color=007AFF&logo=apple" alt="Última Versión">
-  </a>
-  <img src="https://img.shields.io/badge/Platform-macOS%20(Intel%20%7C%20Apple%20Silicon)-black?style=for-the-badge&logo=apple" alt="macOS Intel y Apple Silicon">
-  <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="Licencia MIT">
-  <a href="https://www.paypal.com/donate/?hosted_button_id=2J23ZH6FKZDN2">
-    <img src="https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal" alt="Donar con PayPal">
-  </a>
-  <img src="https://img.shields.io/badge/Target-chiaki--ng-blueviolet?style=for-the-badge" alt="chiaki-ng">
+  <img src="assets/panel.png" alt="Panel de control de Chiaki-UCR" width="850">
 </p>
 
----
+**Contenido:** [Requisitos](#requisitos) · [Instalación](#instalación) · [Guía de uso](#guía-de-uso) · [Controles](#controles) · [Ajustes](#ajustes) · [Solución de problemas](#solución-de-problemas) · [Cambios frente al original](#cambios-frente-al-original)
 
-## 📖 Acerca del Proyecto
+## Requisitos
 
-**Chiaki-UCR** es un sistema compuesto por un **plugin nativo C++/Objective-C++** inyectado por `DYLD_INSERT_LIBRARIES` y una **aplicación de control en SwiftUI** para macOS. Permite jugar en tu PlayStation (PS5 / PS4) mediante **[chiaki-ng](https://github.com/streetpea/chiaki-ng)** utilizando tu **ratón y teclado** como si fueran un mando **DualSense** real.
+- Un Mac con Intel y **macOS 15 (Sequoia)** o posterior.
+- Una PS5 o PS4 con el **Uso a distancia** activado.
+- Conexión a internet para la instalación (unos 200 MB, más las herramientas de Apple si no las tienes).
 
-A diferencia de soluciones externas lentas o que requieren drivers de kernel pesados, Chiaki-UCR se integra directamente con el subsistema virtual de **SDL2** (`SDL_VirtualJoystickDesc`) a **125 Hz**, logrando latencia imperceptible, emulación precisa del stick analógico derecho y compatibilidad directa con Remote Play.
+## Instalación
+
+1. Abre la **Terminal** y descarga el proyecto:
+
+   ```bash
+   git clone https://github.com/gabom88/ChiakiUCR-mac-intel.git ~/ChiakiUCR-mac-intel
+   ```
+
+   Si el Mac te pide instalar las herramientas de desarrollo, acepta y repite el comando cuando termine.
+
+2. Ejecuta el instalador:
+
+   ```bash
+   bash ~/ChiakiUCR-mac-intel/instalar-intel.command
+   ```
+
+El instalador descarga chiaki-ng 1.10.0 si no lo tienes, compila Chiaki-UCR y deja las dos apps en Aplicaciones.
+
+> [!IMPORTANT]
+> **No actualices chiaki-ng.** La 1.10.0 es la última versión para Intel; las siguientes solo funcionan en Apple Silicon.
+
+## Guía de uso
+
+### 1. Prepara la consola (solo la primera vez)
+
+En la PS5, entra en **Ajustes > Sistema > Uso a distancia** y activa **Activar Uso a distancia**. Ahí mismo, **Vincular dispositivo** muestra el código que te pedirá chiaki-ng.
+
+### 2. Abre chiaki-ng desde Chiaki-UCR
+
+Abre **Chiaki-UCR** y pulsa el botón azul **Abrir chiaki-ng con UCR**. Ábrelo siempre así: si abres chiaki-ng por su cuenta, el ratón y el teclado no funcionarán como mando.
+
+Cuando el indicador de arriba se pone **verde**, el mando virtual está activo.
+
+### 3. Conecta con la consola
+
+En chiaki-ng, elige tu consola. La primera vez tendrás que registrarla con el código del paso 1. Si macOS pide acceso a la **red local**, acéptalo: sin él no encontrará la consola.
 
 <p align="center">
-  <img src="assets/screenshot.png" alt="Chiaki-UCR Panel de Control" width="850">
+  <img src="assets/chiaki.png" alt="chiaki-ng abierto con el plugin de Chiaki-UCR" width="850">
 </p>
 
----
+### 4. Elige un perfil
 
-## ✨ Características Principales
+En el panel de Chiaki-UCR, pulsa **Arc Raiders** (juegos de disparos) o **GTA VI**. Después puedes cambiar cualquier tecla en la lista de la derecha.
 
-* **🕹️ Emulación DualSense Virtual Nativa (125 Hz):** Chiaki detecta un control PlayStation DualSense real gracias a la API de SDL2, sin emuladores de gamepad externos.
-* **🎯 Motor Anti-Deadzone y Curva de Ratón:**
-  * Compensación de la zona muerta interna de juegos de PS5 (0 a 100%).
-  * Ajuste de sensibilidad independiente para ejes X e Y.
-  * Multiplicador ADS para apuntar con precisión (clic derecho).
-  * Curvas de respuesta (lineal / exponencial) y suavizado de micro-movimientos.
-* **🚗 Modo Vehículo Inteligente (F6):** Conduce en juegos estilo GTA VI alternando el modo vehículo donde `W` se convierte en acelerador analógico (`R2`), `S` en freno/reversa (`L2`) y las flechas Arriba/Abajo controlan el cabeceo en aeronaves y motos.
-* **⚡ Telemetría y Monitoreo en Tiempo Real:** La app SwiftUI se sincroniza a alta velocidad con el plugin inyectado mediante memoria compartida POSIX (`/tmp/chiaki_ucr_state.shm.<uid>`).
-* **🔒 Captura de Cursor Fluida:** Alterna el bloqueo/liberación del puntero en cualquier momento con `F8` (o `Option + M`).
-* **🎨 Perfiles Rápidos:** Cambia entre perfiles optimizados para *Shooters / FPS* (*Arc Raiders*) y el esquema oficial de *GTA VI*.
+### 5. Juega
 
----
+Con la ventana de chiaki-ng delante:
 
-## 💻 Instalación en Mac con Intel
-
-Requiere **macOS 15 (Sequoia)** o posterior. Abre la **Terminal**, entra en la carpeta del proyecto y ejecuta:
-
-```bash
-bash instalar-intel.command
-```
-
-El script instala chiaki-ng si hace falta, compila Chiaki-UCR para Intel y lo copia a `/Applications`.
-
-* **No actualices chiaki-ng más allá de la 1.10.0:** es la última versión publicada para Intel (`amd64`); desde la 1.10.1 solo hay versión para Apple Silicon.
-* **MacBook con Touch Bar:** usa **`Option + M`** (capturar ratón) y **`Option + B`** (modo vehículo) en lugar de `F8` y `F6`. Para tener `F10` (botón PS) y `F12` (Share), mantén pulsada `fn`, o fija las teclas F1, F2… en *Ajustes del Sistema > Teclado > Ajustes de la Touch Bar*.
-* **Si el vídeo se ve mal o en negro**, prueba el renderizador OpenGL en los ajustes de vídeo de chiaki-ng.
-
----
-
-## 📥 Descarga e Instalación Rápida (Apple Silicon)
-
-### 1. Requisitos Previos
-* Mac con procesador **Apple Silicon (M1 / M2 / M3 / M4)** con macOS 13 (Ventura) o posterior.
-* Tener instalado **[chiaki-ng](https://github.com/streetpea/chiaki-ng/releases)** en tu carpeta de `/Applications/chiaki-ng.app`.
-
-### 2. Descargar la App
-1. Ve a la sección de **[Releases](https://github.com/ChrystianLozano/ChiakiUCR/releases/latest)**.
-2. Descarga el archivo **`Chiaki-UCR-macOS-arm64.zip`**.
-3. Descomprímelo y arrastra **`Chiaki-UCR.app`** a tu carpeta `/Applications`.
-
-### 3. Permitir la Ejecución en macOS (Gatekeeper)
-Al ser una aplicación de código abierto descargada de internet sin firma de pago de Apple, macOS puede mostrar el aviso *"La aplicación está dañada y no se puede abrir"* o bloquearla. Para habilitarla de inmediato:
-
-Abre la **Terminal** de tu Mac y ejecuta:
-
-```bash
-xattr -cr /Applications/Chiaki-UCR.app
-```
-
-> **Nota sobre Permisos:** Cuando abras la app y bloquees el ratón por primera vez, macOS puede solicitar permisos de **Accesibilidad** o **Monitorización de entrada** (*Ajustes del Sistema > Privacidad y Seguridad*). Acéptalos para que el cursor y las teclas se capturen correctamente durante la sesión de juego.
-
----
-
-## 🎮 Guía de Uso
-
-1. Abre **`Chiaki-UCR.app`**.
-2. En la barra superior, haz clic en el botón azul **"Abrir chiaki-ng con UCR"**.
-   * Chiaki-ng se abrirá automáticamente con el plugin DualSense inyectado.
-3. Inicia la transmisión con tu PS5 o PS4 en chiaki-ng.
-4. **Atajos en partida:**
-   * **`F8`** (o **`Option + M`**): Bloquea el ratón dentro del juego y activa el control DualSense. Vuelve a presionarlo para liberar el cursor y usar tu Mac normalmente.
-   * **`F6`** (o **`Option + B`**): Alterna el **Modo Conducción / Vehículo** (W = Acelerar R2 / S = Frenar L2).
-
-### ⌨️ Mapeo de Teclas (Perfil GTA VI & Shooter Híbrido)
-
-| Botón DualSense | Tecla / Acción | Funciones en GTA VI (9 Modos) |
+| Atajo | Con Touch Bar | Qué hace |
 | :--- | :--- | :--- |
-| **Stick Izquierdo (Movimiento)** | `W`, `A`, `S`, `D` (`Ctrl Izq` = Caminar lento) | Moverse / Girar (En Modo Vehículo `F6`: `Flechas ↑/↓` = Cabeceo aeronave) |
-| **Stick Derecho (Cámara / Mirilla)** | Movimiento del **Ratón** | Mirar / Apuntar con precisión |
-| **L2 (Gatillo Izquierdo)** | **Clic Derecho** (En Vehículo `F6`: `S`) | Apuntar / Interactuar, Frenar/Reversa, Desacelerar, Freno Izq Paracaídas |
-| **R2 (Gatillo Derecho)** | **Clic Izquierdo** (En Vehículo `F6`: `W`) | Disparar, Agarrar (Melee), Acelerar, Pedalear, Freno Der Paracaídas |
-| **L3 (Stick Izquierdo Click)** | `Shift Izquierdo` | **Correr** (A pie / Apuntando), **Claxon/Nitro**, **Tren de aterrizaje**, **Nadar rápido** |
-| **Cruz (X)** | `Espacio` | **Saltar/Trepar**, **Bloquear/Esquivar**, **Freno de mano**, **Ascender** (Nado), **Abrir paracaídas** |
-| **Círculo (O)** | `C` (o Botón Ratón 4) | **Agacharse**, **Faros** (Vehículo), **Virar Derecha** (Aeronave), **Salto de conejo** (Bici) |
-| **Cuadrado (□)** | `F` (Alternativa: `R`) | **Cuerpo a cuerpo / Golpear/Patear**, **Virar Izquierda** (Aeronave) |
-| **Triángulo (△)** | `E` (o Rueda Arriba) | **Interactuar**, **Cambiar rápido de arma** (Al apuntar), **Salir de vehículo**, **Soltar paracaídas** |
-| **L1 (Bumper Izquierdo)** | `Tab` (En Shooter: `Q`) | **Enfundar** (A pie/Vehículo), **Inventario / Rueda radial** (Al apuntar) |
-| **R1 (Bumper Derecho)** | `Q` (En Shooter: `G` / Botón Ratón 5) | **Cubrirse** (A pie), **Lanzamiento rápido** (Al apuntar), **Disparar** (Vehículo/Aeronave/Bici), **Descender** (Nado) |
-| **R3 (Stick Derecho Click)** | `V` (o Clic Central del ratón) | **Mirar atrás**, **Trayectoria de lanzamiento** (Al apuntar) |
-| **D-Pad Arriba (↑)** | `1` o `Flecha Arriba` | **Celular**, **Acercar Zoom** (Al apuntar) |
-| **D-Pad Derecha (→)** | `2`, `Flecha Derecha` o `Rueda Abajo` | **Controles del Radio**, **Cambiar de lado/hombro** (Al apuntar), **Indicar Derecha** |
-| **D-Pad Abajo (↓)** | `3` o `Flecha Abajo` | **Objetivo / Minimapa**, **Alejar Zoom** (Al apuntar) |
-| **D-Pad Izquierda (←)** | `4` o `Flecha Izquierda` | **Detonar Explosivos**, **Menú de Pareja**, **Indicar Izquierda** |
-| **Touchpad Click** | `M` (En Shooter: `Tab`) | **Mapa** |
-| **Options** | `P` o `Enter` | **Pausa** |
+| `F8` | `Option + M` | Captura o suelta el ratón |
+| `F6` | `Option + B` | Activa o desactiva el modo vehículo |
 
-> **🎡 Asistente de Rueda de Armas:** mientras mantienes `L1`, el ratón mueve un cursor virtual que deja el stick derecho apuntando al elemento elegido (no regresa al centro al detener el ratón). Se activa/desactiva y se ajusta su sensibilidad desde la app.
+El teclado funciona siempre; el ratón, solo mientras está capturado. Al cambiar de app o pulsar `Cmd`, el ratón se suelta solo.
 
-*Todos los controles y sensibilidades se pueden ajustar en tiempo real desde el panel de control de la app, y se conservan al cerrarla o reiniciar el Mac.*
+## Controles
 
----
+| Mando | Perfil Arc Raiders | Perfil GTA VI |
+| :--- | :--- | :--- |
+| Stick izquierdo | `W` `A` `S` `D` | `W` `A` `S` `D` |
+| Caminar despacio | `Control` izquierdo | `Control` izquierdo |
+| Stick derecho | Ratón | Ratón |
+| L2 (apuntar) | Clic derecho | Clic derecho |
+| R2 (disparar) | Clic izquierdo | Clic izquierdo |
+| Cruz | `Espacio` | `Espacio` |
+| Círculo | `C` o botón 4 del ratón | `C` o botón 4 del ratón |
+| Cuadrado | `R` o `F` | `F` o `R` |
+| Triángulo | `E` o rueda arriba | `E` o rueda arriba |
+| L1 | `Q` | `Tab` |
+| R1 | `G` o botón 5 del ratón | `Q` o botón 5 del ratón |
+| L3 | `Shift` izquierdo | `Shift` izquierdo |
+| R3 | `V` o clic central | `V` o clic central |
+| Panel táctil | `Tab` | `M` |
+| Options | `M` o `Enter` | `P` o `Enter` |
+| Share | `F12` | `F12` |
+| Botón PS | `F10` | `F10` |
+| Cruceta ↑ → ↓ ← | `1` `2` `3` `4` o flechas | `1` `2` `3` `4` o flechas |
 
-## 🛠️ Compilación desde el Código Fuente
+La rueda hacia abajo también pulsa la cruceta derecha.
 
-Si deseas compilar el proyecto tú mismo:
+**Modo vehículo:** `W` acelera (R2), `S` frena (L2), `A` y `D` giran, y las flechas ↑ y ↓ controlan el cabeceo de aeronaves y motos.
+
+**Rueda de armas:** mantén L1 y mueve el ratón hacia el arma; el stick se queda apuntando ahí hasta que sueltes la tecla.
+
+## Ajustes
+
+Los cambios se aplican al momento y se guardan solos, también al reiniciar el Mac.
+
+| Ajuste | Para qué sirve |
+| :--- | :--- |
+| Sensibilidad X / Y | Velocidad de la cámara. Empieza por aquí. |
+| Mult. Apuntado | Reduce la velocidad al apuntar con clic derecho. |
+| Zona Muerta y Compensación | Súbelas si los movimientos pequeños no mueven la cámara; bájalas si salta. |
+| Curva Exponencial | Por debajo de 1 responde antes; por encima, da más precisión en movimientos cortos. |
+| Suavizado | Quita temblor a cambio de un poco de retraso. |
+
+## Solución de problemas
+
+- **El indicador sigue naranja.** Cierra chiaki-ng y ábrelo con el botón azul de Chiaki-UCR.
+- **No encuentra la consola.** Comprueba que está en la misma red y que chiaki-ng tiene permiso en *Ajustes del Sistema > Privacidad y seguridad > Red local*.
+- **macOS dice que la app está dañada o no la deja abrir.** Ejecuta en la Terminal:
+
+  ```bash
+  xattr -cr /Applications/chiaki-ng.app /Applications/Chiaki-UCR.app
+  ```
+
+- **El vídeo se ve mal o en negro.** En los ajustes de vídeo de chiaki-ng, cambia el renderizador de Vulkan a **OpenGL**.
+- **Touch Bar sin F10 o F12.** Mantén pulsada `fn`, o fija las teclas de función en *Ajustes del Sistema > Teclado > Ajustes de la Touch Bar*.
+
+### Actualizar
+
+Usa la Terminal; la descarga que ofrece la app es la original, solo para Apple Silicon.
 
 ```bash
-# 1. Clonar el repositorio
-git clone https://github.com/ChrystianLozano/ChiakiUCR.git
-cd ChiakiUCR
-
-# 2. Compilar la aplicación y el plugin dylib (para el procesador de tu Mac)
-make
-
-#    ...o un binario universal Intel + Apple Silicon
-make clean && make ARCHS="x86_64 arm64"
-
-# 3. (Opcional) Empaquetar el ZIP de distribución
-make release
+git -C ~/ChiakiUCR-mac-intel pull
 ```
 
-El ejecutable quedará generado en `Chiaki-UCR.app`.
+```bash
+bash ~/ChiakiUCR-mac-intel/instalar-intel.command
+```
 
----
+## Cambios frente al original
 
-## 📄 Licencia
+- Compila para Intel y tiene instalador propio.
+- Atajo `Option + B` para el modo vehículo, pensado para la Touch Bar.
+- Los ajustes y las teclas se conservan al cerrar la app o reiniciar.
+- Cámara estable con trackpad y ratones lentos.
+- `Option + M` ya no abre la pausa o el mapa, `Cmd` suelta todos los botones y las flechas en modo vehículo ya no pulsan la cruceta.
+- Avisos cuando falta chiaki-ng, no es compatible o no carga el plugin.
+- El archivo de estado compartido es privado para cada usuario.
 
-Este proyecto está distribuido bajo la licencia **MIT**. Consulta el archivo [LICENSE](LICENSE) para más información.
+## Compilar a mano
 
----
+```bash
+make
+```
 
-<p align="center">
-  Desarrollado con ❤️ por <a href="https://github.com/ChrystianLozano">Chrystian Lozano</a> (<a href="mailto:hola@chrystian.dev">hola@chrystian.dev</a>)<br>
-  <a href="https://www.paypal.com/donate/?hosted_button_id=2J23ZH6FKZDN2">☕ <b>Apoya el proyecto con una donación en PayPal</b></a>
-</p>
+El resultado queda en `Chiaki-UCR.app`. Para un binario universal (Intel y Apple Silicon):
+
+```bash
+make clean && make ARCHS="x86_64 arm64"
+```
+
+## Créditos y licencia
+
+Proyecto original de [Chrystian Lozano](https://github.com/ChrystianLozano/ChiakiUCR); puedes [apoyarle con una donación](https://www.paypal.com/donate/?hosted_button_id=2J23ZH6FKZDN2). Licencia [MIT](LICENSE). No está afiliado con Sony ni con chiaki-ng.

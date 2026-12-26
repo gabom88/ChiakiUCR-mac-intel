@@ -2,6 +2,7 @@ name: Mac Intel
 
 on:
   push:
+    branches: ["claude/**"]
   workflow_dispatch:
 
 permissions:
@@ -9,13 +10,22 @@ permissions:
 
 jobs:
   intel:
-    runs-on: macos-15-intel
+    # macos-15 es Apple Silicon: ejecuta todo como Intel mediante Rosetta, por si no hay Mac Intel libres
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26-intel, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
+      - name: Instalar Rosetta
+        if: matrix.os == 'macos-15'
+        run: sudo softwareupdate --install-rosetta --agree-to-license
+
       - name: Instalar igual que un usuario
-        run: bash instalar-intel.command
+        run: arch -x86_64 /bin/bash instalar-intel.command
 
       - name: Comprobar que el plugin se carga en chiaki-ng
         run: |
@@ -57,7 +67,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: capturas
+          name: capturas-${{ matrix.os }}
           path: capturas
 
       - name: Empaquetar
@@ -65,5 +75,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Chiaki-UCR-macOS-x86_64
+          name: Chiaki-UCR-macOS-x86_64-${{ matrix.os }}
           path: Chiaki-UCR-macOS-x86_64.zip

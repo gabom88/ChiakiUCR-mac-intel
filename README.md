@@ -10,6 +10,10 @@
 
 Esta es una adaptación para **Mac con procesador Intel** de [Chiaki-UCR](https://github.com/ChrystianLozano/ChiakiUCR), creado por Chrystian Lozano para Apple Silicon. Funciona junto a [chiaki-ng](https://github.com/chiaki-ng/chiaki-ng), la app que transmite la consola a tu Mac.
 
+<p align="center">
+  <img src="assets/panel.png" alt="Panel de control de Chiaki-UCR" width="850">
+</p>
+
 **Contenido:** [Requisitos](#requisitos) · [Instalación](#instalación) · [Guía de uso](#guía-de-uso) · [Controles](#controles) · [Ajustes](#ajustes) · [Solución de problemas](#solución-de-problemas) · [Cambios frente al original](#cambios-frente-al-original)
 
 ## Requisitos
@@ -51,9 +55,19 @@ Abre **Chiaki-UCR** y pulsa el botón azul **Abrir chiaki-ng con UCR**. Ábrelo 
 
 Cuando el indicador de arriba se pone **verde**, el mando virtual está activo.
 
+<p align="center">
+  <img src="assets/panel-conectado.png" alt="Panel con el indicador verde: conectado a chiaki-ng" width="850">
+</p>
+
 ### 3. Conecta con la consola
 
 En chiaki-ng, elige tu consola. La primera vez tendrás que registrarla con el código del paso 1. Si macOS pide acceso a la **red local**, acéptalo: sin él no encontrará la consola.
+
+La primera vez, chiaki-ng también pregunta si quieres crear un acceso directo en Steam. Pulsa **No** (o la tecla `C`, que es Círculo).
+
+<p align="center">
+  <img src="assets/permiso-red.png" alt="Permiso de red local de macOS y aviso de Steam en chiaki-ng" width="700">
+</p>
 
 ### 4. Elige un perfil
 
@@ -69,6 +83,12 @@ Con la ventana de chiaki-ng delante:
 | `F6` | `Option + B` | Activa o desactiva el modo vehículo |
 
 El teclado funciona siempre; el ratón, solo mientras está capturado. Al cambiar de app o pulsar `Cmd`, el ratón se suelta solo.
+
+Un indicador en la parte inferior de chiaki-ng muestra el estado. En **verde**, el ratón está capturado:
+
+<p align="center">
+  <img src="assets/chiaki.png" alt="chiaki-ng con el indicador verde de ratón y teclado activos" width="850">
+</p>
 
 ## Controles
 
@@ -136,6 +156,12 @@ git -C ~/ChiakiUCR-mac-intel pull
 bash ~/ChiakiUCR-mac-intel/instalar-intel.command
 ```
 
+La versión instalada aparece en **Acerca de**:
+
+<p align="center">
+  <img src="assets/acerca.png" alt="Ventana Acerca de" width="420">
+</p>
+
 ## Cambios frente al original
 
 - Compila para Intel y tiene instalador propio.
@@ -144,6 +170,7 @@ bash ~/ChiakiUCR-mac-intel/instalar-intel.command
 - Cámara estable con trackpad y ratones lentos.
 - `Option + M` ya no abre la pausa o el mapa, `Cmd` suelta todos los botones y las flechas en modo vehículo ya no pulsan la cruceta.
 - Avisos cuando falta chiaki-ng, no es compatible o no carga el plugin.
+- El indicador ya no tapa los botones de chiaki-ng.
 - El archivo de estado compartido es privado para cada usuario.
 
 ## Compilar a mano
